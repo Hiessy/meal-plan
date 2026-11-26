@@ -59,7 +59,8 @@ The recipes include pregnancy-friendly nutrition notes and toddler tips.
   after 15:00, the snack after 18:30 and dinner after 22:00, by this device's clock.
 - **📖 Choose the recipes**: the Recipes button lists every recipe, grouped by meal type, with a
   search box and All/None per group. Search matches a recipe's name or any of its ingredients, as
-  you type. The **🎚️ Filters** button shows the filters below (hidden until you press it). Untick
+  you type. The **🎚️ Filters** button opens the filters in a popup that fades in under it; press
+  outside the popup, or Escape, and it fades out. Untick
   any you don't want and the menus are drawn again from the rest. The choice is saved in the
   browser, so other devices keep the shared menu.
   - **🌍 Countries**: pick as many as you like. With none picked, menus use your home country:
@@ -154,6 +155,7 @@ The code is split into four layers. Each one only uses the layers listed above i
 | | `js/share.js` | Packs a week's menu into the short text of a share link, and reads it back (no page code) |
 | UI | `js/i18n.js` | All interface text in English and Spanish |
 | | `js/tooltip.js` | Tooltips for anything with a `data-tip` |
+| | `js/popup.js`, `css/popup.css` | The popup box that fades in and out (the Filters menu). A copy of the reusable one in `misc/ui-kit` |
 | | `js/ui.js` | Draws the page, saves ticks and swaps, and handles every button |
 | | `css/ui.css` | Layout, colours and responsive rules. Edit the CSS variables at the top to retheme |
 | Flashy layer | `js/fx.js` | Sounds, animations, the header pixel art and the 🔊 button |

@@ -1167,7 +1167,6 @@ const panelEl = byId('panel');
 let draft = null;          // recipe ids left out, while the panel is open
 let draftFilters = null;   // the filters, while the panel is open
 let draftVote = 0;         // 1 or -1: the panel lists only the recipes voted that way
-let filtersOpen = false;   // the Filters button: whether the filters above the list are shown
 let panelFocus = null;
 
 const iconOf = r => r.type === 'breakfast' ? BREAKFAST_ICONS[r.group]
@@ -1246,20 +1245,17 @@ function setFilter(kind, value) {
   filterPanel();
 }
 
-// The Filters button shows or hides the filters above the list; its tail
-// names the filters in use
+// The Filters button opens the filter menu: a popup beside the button
+// (js/popup.js) that fades in and out. Its tail names the filters in use.
+const FILTER_POPUP = 'filter-popup';
 function filtersBtn() {
-  return `<button type="button" class="tool-btn" id="p-filters-btn" data-action="toggle-filters"
-      aria-expanded="${filtersOpen}" aria-controls="p-filters" data-tip="${esc(t('tipFilters'))}">
+  return `<button type="button" class="tool-btn" id="p-filters-btn" data-popup-toggle="${FILTER_POPUP}"
+      aria-expanded="${Popup.isOpen(FILTER_POPUP)}" aria-controls="${FILTER_POPUP}" data-tip="${esc(t('tipFilters'))}">
       <span class="ico">🎚️</span> ${t('filtersBtn')} <span class="filter-sum" id="p-filters-sum">${filterSummary(draftFilters)}</span></button>`;
 }
-function toggleFilters() {
-  filtersOpen = !filtersOpen;
-  byId('p-filters').hidden = !filtersOpen;
-  byId('p-filters-btn').setAttribute('aria-expanded', String(filtersOpen));
-}
 function updateFiltersSummary() {
-  byId('p-filters-sum').textContent = filterSummary(draftFilters);
+  byId('p-filters-sum').innerHTML = filterSummary(draftFilters);   // flags are markup
+  Popup.place(FILTER_POPUP);   // the menu may have grown or shrunk
 }
 
 function renderPanel() {
@@ -1267,7 +1263,7 @@ function renderPanel() {
     `<button type="button" class="tool-btn" data-action="use-all"><span class="ico">↺</span> ${t('useAll')}</button>` +
     `<button type="button" class="tool-btn" data-action="f-clear"><span class="ico">✕</span> ${t('clearFilters')}</button>`;
   byId('p-search').placeholder = t('searchRecipes');
-  byId('p-filters').hidden = !filtersOpen;
+  byId(FILTER_POPUP).setAttribute('aria-label', t('filtersBtn'));
   renderFilters();
   renderList();
 }
@@ -1344,6 +1340,7 @@ function openPanel() {
 // Saves the choices; refuses while a meal type has no recipe left, and
 // warns when one has fewer than five (they will repeat)
 function closePanel() {
+  Popup.closeAll();            // the filter menu goes with the panel
   if (!draft) return;
   const count = type => usableCount(draft, type, draftFilters);
   const empty = Planner.TYPES.find(type => !count(type));
@@ -1376,7 +1373,8 @@ function pickType(type, on) {
   updatePanelCounts();
 }
 
-panelEl.addEventListener('click', e => { if (e.target === panelEl) closePanel(); });
+// The dark backdrop closes the panel, except for the press that closed a popup
+panelEl.addEventListener('click', e => { if (e.target === panelEl && !Popup.closedByPress()) closePanel(); });
 byId('p-search').addEventListener('input', filterPanel);   // every letter narrows the list
 
 /* ============================================================
@@ -1778,7 +1776,6 @@ const actions = {
   'pick-none':   el => pickType(el.dataset.type, false),
   facet:         el => toggleFacet(+el.dataset.n, el.dataset.facet),
   'use-all':     () => { draft.clear(); renderList(); },
-  'toggle-filters': () => toggleFilters(),
   'p-more':      el => { pageShown[el.dataset.type] = (pageShown[el.dataset.type] || PAGE) + PAGE; renderList(); },
   'f-country':   el => setFilter('country', el.dataset.code),
   'f-blood':     el => setFilter('blood', el.dataset.blood),

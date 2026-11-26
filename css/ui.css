@@ -1484,7 +1484,23 @@ button.chip { font: inherit; cursor: pointer; }
   margin-bottom: .4rem;
   border-bottom: 1px solid var(--border);
 }
-.filters[hidden] { display: none; }
+/* The filter menu: a popup beside the Filters button (css/popup.css, js/popup.js).
+   It sits outside .modal, so the headings take the modal's look here. */
+.filter-popup {
+  --popup-width: 34rem;
+  --popup-pad: .9rem 1rem;
+  --popup-bg: var(--surface);
+  --popup-border: var(--border);
+  --popup-radius: var(--r-md, 10px);
+  --popup-shadow: 0 14px 36px rgba(60, 40, 20, .22);
+}
+.filter-popup .filters { padding: 0; margin: 0; border: 0; }
+.filter-popup h3 {
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .7px;
+}
 .filter-row h3 {
   display: flex;
   align-items: center;

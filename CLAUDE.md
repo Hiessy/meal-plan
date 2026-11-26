@@ -21,16 +21,19 @@ above it. The README has the full table.
    `js/diets.js` (blood-type and age fit), `js/today.js` (what to eat and take out now) and
    `js/share.js` (a week's menu as the text of a link).
    No DOM access and no storage.
-3. **UI** — `js/i18n.js`, `js/tooltip.js`, `js/ui.js` and `css/ui.css`.
+3. **UI** — `js/i18n.js`, `js/tooltip.js`, `js/ui.js` and `css/ui.css`, plus the popup asset
+   `js/popup.js` and `css/popup.css`. Those two are copies of `misc/ui-kit/` (outside this repo):
+   change them there, then copy them here, and keep the two identical.
    - `ui.js` is an IIFE and exposes no globals.
    - Buttons use `data-action` and are handled by one delegated click handler, not inline `onclick`.
    - `ui.js` sends `plan:*` events on `document`.
 4. **Flashy layer** — `js/fx.js`, `js/fx-scenes.js` and `css/fx.css`.
    - It is optional: the page must keep working without it.
    - It only listens to `plan:*` events and pointer hovers. Never call it from the UI.
-   - All motion stays in `fx.css`, inside `prefers-reduced-motion: no-preference`. The one
-     exception is the prep rolodex, which `ui.js` turns frame by frame because it follows the
-     pointer; with reduced motion it jumps.
+   - All motion stays in `fx.css`, inside `prefers-reduced-motion: no-preference`. Two exceptions:
+     the prep rolodex, which `ui.js` turns frame by frame because it follows the pointer (with
+     reduced motion it jumps), and the popup's fade in `css/popup.css`, which is kept in the
+     popup asset so it works in other projects too (also inside `no-preference`).
    - The pixel sprites are rows of characters in `fx.js` (see `INK` for the colours). Every row of
      every frame must be the same length.
    - `fx.js` shares `window.Fx = { play, sprites, ink }`. `fx-scenes.js` uses it and does nothing
@@ -82,7 +85,10 @@ above it. The README has the full table.
     above its substitute via `Lists.info()`. Give every new entry one; `check-weeks.js` fails without it.
 - The recipe panel's search reads each recipe's names and ingredient lines in both languages, and
   narrows the list as you type: every word typed must appear (`textOf` in `ui.js`). Its Filters
-  button shows the filter chips, which are hidden until it is pressed.
+  button opens the filter chips as a popup (`#filter-popup` in `index.html`, placed at the end of
+  `<body>` so it is not clipped; `data-popup-toggle` on the button). A press outside the popup, or
+  Escape, closes it; the popup's own Escape is taken before the panel's. `Popup.closedByPress()`
+  keeps the backdrop click that closes the popup from also closing the panel.
 - Meal tooltips, in the week and in the panel, say what the meal is made with (`madeWithText` and
   `recipeTip` in `ui.js`, from `Lists.mainNames`).
 - Balance chips are `data-action="facet"` toggles such as `protein:fish`. Meal slots carry

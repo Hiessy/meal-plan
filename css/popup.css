@@ -1,0 +1,40 @@
+/* ============================================================
+   Popup — the look and the motion of popup.js.
+   Set these on a popup (or on :root) to restyle it:
+     --popup-width   --popup-pad     --popup-radius   --popup-z
+     --popup-bg      --popup-fg      --popup-border   --popup-shadow
+   ============================================================ */
+.popup {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--popup-z, 300);
+  box-sizing: border-box;
+  width: min(var(--popup-width, 22rem), calc(100vw - 1.5rem));
+  max-height: 80vh;                       /* popup.js lowers this to the room there is */
+  overflow: auto;
+  padding: var(--popup-pad, .75rem .9rem);
+  border: 1px solid var(--popup-border, #d6d3d1);
+  border-radius: var(--popup-radius, 12px);
+  background: var(--popup-bg, #fff);
+  color: var(--popup-fg, inherit);
+  box-shadow: var(--popup-shadow, 0 12px 32px rgba(0, 0, 0, .18));
+  opacity: 0;
+  visibility: hidden;
+}
+.popup.is-open { opacity: 1; visibility: visible; }
+.popup:focus { outline: none; }
+
+/* The fade, with a short slide from the side of its toggle */
+@media (prefers-reduced-motion: no-preference) {
+  .popup {
+    transform: translateY(-6px) scale(.98);
+    transform-origin: top left;
+    transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+  }
+  .popup.is-above { transform: translateY(6px) scale(.98); transform-origin: bottom left; }
+  .popup.is-center { transform: scale(.96); transform-origin: center; }
+  .popup.is-open,
+  .popup.is-open.is-above,
+  .popup.is-open.is-center { transform: none; transition-delay: 0s; }
+}
