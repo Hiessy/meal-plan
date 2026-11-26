@@ -14,11 +14,20 @@ const weeksToCheck = +process.argv[2] || 120;
 const files = ['data/recipes.js', 'data/recipes-world.js', 'data/recipes-ai.js', 'data/ingredients.js', 'data/countries.js',
   'data/diets.js', 'js/planner.js', 'js/lists.js', 'js/diets.js', 'js/today.js', 'js/share.js'];
 const ctx = new Function(files.map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n;\n') +
-  ';return { recipes, prepTasks, freezableVeg, Planner, Lists, Today, Share, shopCategories };')();
-const { recipes, prepTasks, freezableVeg, Planner, Lists, Today, Share, shopCategories } = ctx;
+  ';return { recipes, ingredients, glossary, prepTasks, freezableVeg, Planner, Lists, Today, Share, shopCategories };')();
+const { recipes, ingredients, glossary, prepTasks, freezableVeg, Planner, Lists, Today, Share, shopCategories } = ctx;
 
 const problems = [];
 const report = (where, what) => problems.push(`${where}: ${what}`);
+
+/* ── Every ingredient says what it is, in both languages (its hover tip) ── */
+ingredients.forEach(e => {
+  const text = glossary[e.key];
+  if (!text || !text[0] || !text[1]) report('data/ingredients.js', `"${e.key}" has no glossary text in both languages`);
+});
+Object.keys(glossary).forEach(key => {
+  if (!ingredients.some(e => e.key === key)) report('data/ingredients.js', `glossary key "${key}" is not an ingredient`);
+});
 
 /* ── What a recipe needs done ahead, read from its own text ── */
 const stepsOf = r => r.steps.en.join(' ');

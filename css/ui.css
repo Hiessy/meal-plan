@@ -1424,8 +1424,8 @@ button.chip { font: inherit; cursor: pointer; }
 .flask .fl-liquid { fill: #8b5cf6; }
 .flask .fl-bub { opacity: .85; }
 
-/* Ingredients with a substitute: hover (or press and hold) for it */
-.has-alt { cursor: help; }
+/* Ingredients with a substitute or a description: hover (or press and hold) for it */
+.has-alt, .has-tip { cursor: help; }
 .alt-mark {
   margin-left: .15rem;
   color: var(--color-accent);
@@ -1484,6 +1484,7 @@ button.chip { font: inherit; cursor: pointer; }
   margin-bottom: .4rem;
   border-bottom: 1px solid var(--border);
 }
+.filters[hidden] { display: none; }
 .filter-row h3 {
   display: flex;
   align-items: center;

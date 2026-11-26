@@ -2,7 +2,7 @@
    Lists — the shopping list and the Sunday prep of a week
    (logic only, no DOM)
 
-   Reads `ingredients` (data/ingredients.js), `prepTasks` and
+   Reads `ingredients` and `glossary` (data/ingredients.js), `prepTasks` and
    `freezableVeg` (data/recipes.js). A meal is { recipe, di, k }: the
    recipe, its day (0 = Monday) and its slot in the week (0–19).
    ============================================================ */
@@ -37,6 +37,26 @@ const Lists = (() => {
     const entry = typeof rowOrLine === 'string' ? ingredientFor(rowOrLine) : rowOrLine.entry;
     const alt = entry && substitutes[entry.key];
     return alt ? alt[lang === 'es' ? 1 : 0] : null;
+  }
+
+  // What the ingredient is (data/ingredients.js `glossary`), for a shopping
+  // row or an English recipe line — or null
+  function info(rowOrLine, lang) {
+    const entry = typeof rowOrLine === 'string' ? ingredientFor(rowOrLine) : rowOrLine.entry;
+    const text = entry && glossary[entry.key];
+    return text ? text[lang === 'es' ? 1 : 0] : null;
+  }
+
+  // A recipe's main ingredients by shopping name, in recipe order:
+  // "Chickpeas, Tahini, Lemon". Staples, spices and water are left out.
+  function mainNames(recipe, lang, max = 6) {
+    const names = [];
+    recipe.ing.en.forEach(en => {
+      const entry = ingredientFor(en);
+      if (!entry || ['none', 'staple', 'spice'].includes(entry.kind)) return;
+      if (!names.includes(entry[lang])) names.push(entry[lang]);
+    });
+    return names.slice(0, max);
   }
   const isOptional = (row, lang) => row.lines.every(l => /optional|opcional/i.test(l[lang]));
   const kind       = row => row.entry && row.entry.kind;
@@ -174,5 +194,6 @@ const Lists = (() => {
       STORES.indexOf(x.store) - STORES.indexOf(y.store));
   }
 
-  return { shopping, name, isOptional, kind, mealsOf, price, amount, prep, storeFor, substitute, entryFor: ingredientFor };
+  return { shopping, name, isOptional, kind, mealsOf, price, amount, prep, storeFor, substitute, info, mainNames,
+    entryFor: ingredientFor };
 })();

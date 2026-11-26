@@ -78,6 +78,13 @@ above it. The README has the full table.
     when young children should not have it.
   - `substitutes` at the end of that file maps entry keys to `[English, Spanish]` alternatives,
     shown on hover via `Lists.substitute()`. Give every new entry one.
+  - `glossary` (same shape, after `substitutes`) says what each ingredient is, shown on hover
+    above its substitute via `Lists.info()`. Give every new entry one; `check-weeks.js` fails without it.
+- The recipe panel's search reads each recipe's names and ingredient lines in both languages, and
+  narrows the list as you type: every word typed must appear (`textOf` in `ui.js`). Its Filters
+  button shows the filter chips, which are hidden until it is pressed.
+- Meal tooltips, in the week and in the panel, say what the meal is made with (`madeWithText` and
+  `recipeTip` in `ui.js`, from `Lists.mainNames`).
 - Balance chips are `data-action="facet"` toggles such as `protein:fish`. Meal slots carry
   `data-facets`, and picking a chip highlights the matching slots and sends `plan:focus`.
 - Each `.day-col` spans five subgrid rows (header and four meals) so meals line up across the

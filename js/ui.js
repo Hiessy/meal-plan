@@ -344,12 +344,13 @@ function renderModal() {
   swapBtn.dataset.tip = t('tipSwap')[d.type];
   byId('m-votes').innerHTML = voteButtons(d);
 
+  // Each line: what the ingredient is, then what to use instead, if there is one
   byId('m-ing').innerHTML = d.ing[lang].map((line, i) => {
-    const alt = Lists.substitute(d.ing.en[i] || '', lang);
-    return alt
-      ? `<li><label class="check has-alt" data-tip="${esc('⇄ ' + t('orUse') + ': ' + alt)}"><input type="checkbox">` +
-        `<span>${line} <span class="alt-mark" aria-hidden="true">⇄</span><span class="sr-only">(${t('orUse')}: ${alt})</span></span></label></li>`
-      : `<li><label class="check"><input type="checkbox"><span>${line}</span></label></li>`;
+    const en = d.ing.en[i] || '', alt = Lists.substitute(en, lang), info = Lists.info(en, lang);
+    const tip = [info, alt && '⇄ ' + t('orUse') + ': ' + alt].filter(Boolean).join('\n');
+    if (!tip) return `<li><label class="check"><input type="checkbox"><span>${line}</span></label></li>`;
+    return `<li><label class="check ${alt ? 'has-alt' : 'has-tip'}" data-tip="${esc(tip)}"><input type="checkbox">` +
+      `<span>${line}${alt ? ` <span class="alt-mark" aria-hidden="true">⇄</span><span class="sr-only">(${t('orUse')}: ${alt})</span>` : ''}</span></label></li>`;
   }).join('');
   byId('m-steps').innerHTML = d.steps[lang].map(s => t('kidTip').test(s)
     ? `<li class="kid-tip">👶 <strong>${t('kidTipLabel')}</strong> ${s.replace(t('kidTip'), '')}</li>`
@@ -798,6 +799,8 @@ function buildShopList(n) {
       const kind = Lists.kind(row);
 
       const detail = row.lines.map(l => mealLabel(l.meal) + ': ' + l[lang]);
+      const info = Lists.info(row, lang);
+      if (info) detail.unshift(info);
       if (row.entry && row.entry.note) detail.push('ℹ️ ' + row.entry.note[lang]);
       if (kind === 'staple') detail.push(t('tipStaple'));
       const alt = Lists.substitute(row, lang);
@@ -1086,6 +1089,17 @@ function marksText(r) {
     m.glutenFree && t('glutenFree')].filter(Boolean).join(' · ');
 }
 
+// "Made with: Chickpeas, Tahini, Lemon": what a meal is, by its main ingredients
+function madeWithText(r) {
+  const names = Lists.mainNames(r, lang);
+  return names.length ? t('madeWith')(names.join(', ')) : '';
+}
+
+// A recipe in the panel's list: where it comes from, what it is made with, its marks
+function recipeTip(r) {
+  return [originText(r), r.experimental && t('tipExperimental'), madeWithText(r), marksText(r)].filter(Boolean).join('\n');
+}
+
 // Once a meal's time is over (Today.ENDS), it is crossed out — today's as
 // the day goes on, and every meal of past days. The Today screen moves on
 // to the next meal at the same moment.
@@ -1153,6 +1167,7 @@ const panelEl = byId('panel');
 let draft = null;          // recipe ids left out, while the panel is open
 let draftFilters = null;   // the filters, while the panel is open
 let draftVote = 0;         // 1 or -1: the panel lists only the recipes voted that way
+let filtersOpen = false;   // the Filters button: whether the filters above the list are shown
 let panelFocus = null;
 
 const iconOf = r => r.type === 'breakfast' ? BREAKFAST_ICONS[r.group]
@@ -1227,14 +1242,32 @@ function setFilter(kind, value) {
   if (kind === 'vote') draftVote = draftVote === +value ? 0 : +value;
   if (kind === 'clear') { draftFilters = FILTERS(); draftVote = 0; }
   renderFilters();
+  updateFiltersSummary();
   filterPanel();
 }
 
+// The Filters button shows or hides the filters above the list; its tail
+// names the filters in use
+function filtersBtn() {
+  return `<button type="button" class="tool-btn" id="p-filters-btn" data-action="toggle-filters"
+      aria-expanded="${filtersOpen}" aria-controls="p-filters" data-tip="${esc(t('tipFilters'))}">
+      <span class="ico">🎚️</span> ${t('filtersBtn')} <span class="filter-sum" id="p-filters-sum">${filterSummary(draftFilters)}</span></button>`;
+}
+function toggleFilters() {
+  filtersOpen = !filtersOpen;
+  byId('p-filters').hidden = !filtersOpen;
+  byId('p-filters-btn').setAttribute('aria-expanded', String(filtersOpen));
+}
+function updateFiltersSummary() {
+  byId('p-filters-sum').textContent = filterSummary(draftFilters);
+}
+
 function renderPanel() {
-  byId('p-row').innerHTML = expToggle() +
+  byId('p-row').innerHTML = filtersBtn() + expToggle() +
     `<button type="button" class="tool-btn" data-action="use-all"><span class="ico">↺</span> ${t('useAll')}</button>` +
     `<button type="button" class="tool-btn" data-action="f-clear"><span class="ico">✕</span> ${t('clearFilters')}</button>`;
   byId('p-search').placeholder = t('searchRecipes');
+  byId('p-filters').hidden = !filtersOpen;
   renderFilters();
   renderList();
 }
@@ -1243,11 +1276,14 @@ function renderPanel() {
 // of recipes: each type shows PAGE rows at first and more on demand.
 const PAGE = 40;
 let pageShown = {};
-const searchKey = new Map();
-const nameKey = r => searchKey.get(r.id) || (searchKey.set(r.id, plain(r.name.en + ' ' + r.name.es)), searchKey.get(r.id));
+// The search reads each recipe's names and ingredient lines, in both languages.
+// Every word typed must appear in them (case and accents ignored).
+const searchText = new Map();
+const textOf = r => searchText.get(r.id) || (searchText.set(r.id, plain([r.name.en, r.name.es, ...r.ing.en, ...r.ing.es].join(' | '))),
+  searchText.get(r.id));
 const matching = type => {
-  const q = plain(byId('p-search').value.trim());
-  return recipes.filter(r => r.type === type && passes(r, draftFilters) && (!q || nameKey(r).includes(q)) &&
+  const words = plain(byId('p-search').value.trim()).split(/\s+/).filter(Boolean);
+  return recipes.filter(r => r.type === type && passes(r, draftFilters) && words.every(w => textOf(r).includes(w)) &&
     (!draftVote || voteOf(r.id) === draftVote));
 };
 function renderList() {
@@ -1255,7 +1291,7 @@ function renderList() {
     const list = matching(type), limit = pageShown[type] || PAGE;
     const items = list.slice(0, limit).map(r => {
       const off = r.experimental && !store.useExperimental;
-      return `<li><label class="check pick${off ? ' off' : ''}">
+      return `<li><label class="check pick${off ? ' off' : ''}" data-tip="${esc(recipeTip(r))}">
           <input type="checkbox" data-pick="${r.id}"${draft.has(r.id) ? '' : ' checked'}${off ? ' disabled' : ''}>
           <span>${iconOf(r)} ${r.name[lang]} <span class="row-marks">${marksHtml(r)}</span></span>
         </label>${voteOf(r.id) || draftVote ? voteButtons(r) : ''}</li>`;
@@ -1341,8 +1377,7 @@ function pickType(type, on) {
 }
 
 panelEl.addEventListener('click', e => { if (e.target === panelEl) closePanel(); });
-let searchTimer = null;
-byId('p-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(filterPanel, 150); });
+byId('p-search').addEventListener('input', filterPanel);   // every letter narrows the list
 
 /* ============================================================
    Week Renderer
@@ -1356,6 +1391,7 @@ function slotHtml(n, { recipe, k, di }) {
     originText(recipe),
     recipe.experimental && t('tipExperimental'),
     marksText(recipe),
+    madeWithText(recipe),
     t('tipMeal')(recipe.ing[lang].length, recipe.steps[lang].length),
     recipe.tip && recipe.tip[lang] && '💚 ' + recipe.tip[lang],
     t(canHover ? 'tipMealMouse' : 'tipMealTouch')
@@ -1742,6 +1778,7 @@ const actions = {
   'pick-none':   el => pickType(el.dataset.type, false),
   facet:         el => toggleFacet(+el.dataset.n, el.dataset.facet),
   'use-all':     () => { draft.clear(); renderList(); },
+  'toggle-filters': () => toggleFilters(),
   'p-more':      el => { pageShown[el.dataset.type] = (pageShown[el.dataset.type] || PAGE) + PAGE; renderList(); },
   'f-country':   el => setFilter('country', el.dataset.code),
   'f-blood':     el => setFilter('blood', el.dataset.blood),
